@@ -1,0 +1,59 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Download project ZIP
+        run: |
+          curl -fL "https://drive.google.com/uc?export=download&id=1euQ0d0u2wTOU3hV3fbtcqdbbeztnWWIF" -o scr_fixed.zip
+          unzip -t scr_fixed.zip
+          unzip -q scr_fixed.zip -d source
+
+      - name: Install dependencies
+        working-directory: source/scr
+        run: npm install
+
+      - name: Build project
+        working-directory: source/scr
+        run: npm run build
+
+      - name: Add Android platform
+        working-directory: source/scr
+        run: npx cap add android
+
+      - name: Sync Android
+        working-directory: source/scr
+        run: npx cap sync android
+
+      - name: Build Debug APK
+        working-directory: source/scr/android
+        run: chmod +x gradlew && ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Airborne-Debug-APK
+          path: source/scr/android/app/build/outputs/apk/debug/app-debug.apk
+          
